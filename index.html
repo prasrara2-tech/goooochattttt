@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>GoChat | Login</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+*{box-sizing:border-box;font-family:Segoe UI}
+body{
+  margin:0;
+  height:100vh;
+  background:#0b141a;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#fff;
+}
+.card{
+  background:#202c33;
+  padding:25px;
+  width:300px;
+  border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+h2{text-align:center;margin-bottom:15px}
+input{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:8px;
+  margin-bottom:10px;
+}
+button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:8px;
+  background:#00a884;
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+}
+small{
+  display:block;
+  text-align:center;
+  opacity:.7;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>GoChat</h2>
+  <input id="username" placeholder="Username unik">
+  <button onclick="login()">Masuk</button>
+  <small>Realtime Firebase Chat</small>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
+import { getDatabase, ref, set, serverTimestamp } 
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+/* 🔥 FIREBASE CONFIG */
+const firebaseConfig = {
+  apiKey: "AIzaSyCEamepceiYZtcqlcRnRmFHe0smkGfu_A4",
+  authDomain: "gochat-35172.firebaseapp.com",
+  databaseURL: "https://gochat-35172-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "gochat-35172",
+  storageBucket: "gochat-35172.firebasestorage.app",
+  messagingSenderId: "206571646434",
+  appId: "1:206571646434:web:8b2cf981968c5e3b499dbb",
+  measurementId: "G-57Q8NBNMBX"
+};
+
+const app = initializeApp(firebaseConfig);
+getAnalytics(app);
+const db = getDatabase(app);
+
+/* ✅ LOGIN FUNCTION */
+window.login = async function(){
+  const u = username.value.trim().toLowerCase();
+  if(!u) return alert("Masukkan username");
+
+  await set(ref(db,"users/"+u),{
+    username:u,
+    online:true,
+    lastSeen:serverTimestamp()
+  });
+
+  localStorage.setItem("gochat_user",u);
+  location.href="chat.html";
+};
+</script>
+
+</body>
+</html>

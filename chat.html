@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>GhoChat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root{
+  --bg:#0b141a;--panel:#202c33;--side:#111b21;
+  --me:#005c4b;--other:#202c33;--text:#fff
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI}
+body{background:var(--bg);color:var(--text);height:100vh;display:flex}
+
+/* SIDEBAR */
+.side{width:30%;background:var(--side);border-right:1px solid #333}
+.side h2{padding:15px;background:var(--panel)}
+#search{width:90%;margin:10px;padding:8px;border-radius:8px;border:none}
+.user{padding:12px;border-bottom:1px solid #333;cursor:pointer}
+.user:hover{background:#2a3942}
+.small{font-size:11px;opacity:.7}
+
+/* CHAT */
+.chat-area{width:70%;display:flex;flex-direction:column}
+.header{background:var(--panel);padding:10px}
+.messages{flex:1;padding:10px;overflow:auto}
+.msg{max-width:70%;padding:10px;border-radius:10px;margin-bottom:8px}
+.me{background:var(--me);margin-left:auto}
+.other{background:var(--other)}
+.time{font-size:10px;opacity:.6;text-align:right}
+
+/* INPUT */
+.input{display:flex;gap:5px;padding:10px;background:var(--panel)}
+.input input{flex:1;padding:10px;border-radius:20px;border:none}
+.input button{background:#00a884;color:#fff;border:none;border-radius:50%;padding:10px}
+
+@media(max-width:768px){
+  .side{display:none}
+  .chat-area{width:100%}
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="side">
+  <h2>GhoChat</h2>
+  <input id="search" placeholder="Cari user...">
+  <div id="users"></div>
+</div>
+
+<!-- CHAT -->
+<div class="chat-area">
+  <div class="header">
+    <b id="title">Pilih chat</b><br>
+    <small id="seen"></small>
+  </div>
+
+  <div class="messages" id="msgs"></div>
+
+  <div class="input">
+    <input id="text" placeholder="Ketik pesan..." 
+      onkeydown="if(event.key==='Enter')send()">
+    <button onclick="send()">➤</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, onValue, onChildAdded, onDisconnect, update } 
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+/* 🔥 FIREBASE CONFIG (VALID) */
+const firebaseConfig = { 
+  apiKey: "AIzaSyCEamepceiYZtcqlcRnRmFHe0smkGfu_A4",
+  authDomain: "gochat-35172.firebaseapp.com",
+  databaseURL: "https://gochat-35172-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "gochat-35172",
+  storageBucket: "gochat-35172.firebasestorage.app",
+  messagingSenderId: "206571646434",
+  appId: "1:206571646434:web:4036d43695a00474499dbb",
+  measurementId: "G-KW9FKBBYFK"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+/* LOGIN CHECK */
+const me = localStorage.getItem("gho_user");
+if(!me){
+  location.href="chat.html";
+}
+
+/* ONLINE STATUS */
+const myRef = ref(db,"users/"+me);
+update(myRef,{online:true,lastSeen:Date.now()});
+onDisconnect(myRef).update({online:false,lastSeen:Date.now()});
+
+/* CHAT STATE */
+let currentUser = null;
+let chatRef = null;
+let chatListener = null;
+
+/* CHAT ID (AMAN) */
+function chatId(a,b){
+  return [a,b].sort().join("_");
+}
+
+/* LOAD USERS REALTIME */
+const usersRef = ref(db,"users");
+onValue(usersRef,(snap)=>{
+  users.innerHTML="";
+  if(!snap.exists()) return;
+
+  snap.forEach(child=>{
+    const u = child.key;
+    const data = child.val();
+    if(u === me) return;
+
+    const div = document.createElement("div");
+    div.className="user";
+    div.onclick=()=>openChat(u);
+    div.innerHTML=`
+      <b>${u}</b><br>
+      <span class="small">${data.online ? "online" : "offline"}</span>
+    `;
+    users.appendChild(div);
+  });
+});
+
+/* SEARCH USER */
+search.oninput=()=>{
+  document.querySelectorAll(".user").forEach(u=>{
+    u.style.display = u.innerText
+      .toLowerCase()
+      .includes(search.value.toLowerCase())
+      ? "" : "none";
+  });
+};
+
+/* OPEN CHAT */
+window.openChat = function(u){
+  currentUser = u;
+  title.innerText = u;
+  msgs.innerHTML = "";
+
+  chatRef = ref(db,"chats/"+chatId(me,u));
+
+  if(chatListener) chatListener();
+
+  chatListener = onChildAdded(chatRef,snap=>{
+    const m = snap.val();
+    const d = document.createElement("div");
+    d.className="msg "+(m.from===me?"me":"other");
+    d.innerHTML = `
+      ${m.text}
+      <div class="time">✓✓</div>
+    `;
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+
+  onValue(ref(db,"users/"+u),s=>{
+    if(s.exists()){
+      seen.innerText = s.val().online ? "online" : "last seen";
+    }
+  });
+};
+
+/* SEND MESSAGE */
+window.send = function(){
+  if(!text.value || !chatRef) return;
+  push(chatRef,{
+    from: me,
+    text: text.value,
+    time: Date.now()
+  });
+  text.value="";
+};
+</script>
+</body>
+</html>
